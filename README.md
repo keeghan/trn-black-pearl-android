@@ -14,6 +14,15 @@ Inspired by and protocol-compatible with [pyBlackPearl](https://github.com/chees
 
 ---
 
+## Download
+
+Grab the prebuilt APK (`2.0 MB`, Android 8.0+) from the **[Releases](https://github.com/keeghan/trn-black-pearl-android/releases)** page — no build tools required.
+
+- Latest: `trn-control-panel-v1.0.apk`
+- SHA-256: `AC521ABCC1E1F3B9291EBD65E5F49C9C61D7D36854C7CE602EE3CABC8F10D469`
+
+---
+
 ## Features
 
 ### DAC Settings
