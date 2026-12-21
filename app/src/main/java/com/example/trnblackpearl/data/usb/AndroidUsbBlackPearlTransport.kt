@@ -11,6 +11,7 @@ import android.hardware.usb.UsbDeviceConnection
 import android.hardware.usb.UsbEndpoint
 import android.hardware.usb.UsbInterface
 import android.hardware.usb.UsbManager
+import android.os.Build
 import androidx.core.content.ContextCompat
 import com.example.trnblackpearl.data.protocol.BlackPearlProtocol
 import com.example.trnblackpearl.domain.model.ConnectionState
@@ -65,7 +66,7 @@ class AndroidUsbBlackPearlTransport(
     private val permissionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action != permissionAction) return
-            val device = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
+            val device = intent.usbDeviceExtra()
                 ?: findTargetDevice()
                 ?: run {
                     _connectionState.value = ConnectionState.Disconnected
@@ -84,8 +85,7 @@ class AndroidUsbBlackPearlTransport(
 
     private val usbLifecycleReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val device = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
-                ?: return
+            val device = intent.usbDeviceExtra() ?: return
             if (!isTargetDevice(device)) return
 
             when (intent.action) {
@@ -165,11 +165,16 @@ class AndroidUsbBlackPearlTransport(
         val explicitIntent = Intent(permissionAction).apply {
             setPackage(appContext.packageName)
         }
+        val mutableFlag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            PendingIntent.FLAG_MUTABLE
+        } else {
+            0
+        }
         val pendingIntent = PendingIntent.getBroadcast(
             appContext,
             0,
             explicitIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT or mutableFlag
         )
         usbManager.requestPermission(device, pendingIntent)
     }
@@ -359,6 +364,14 @@ class AndroidUsbBlackPearlTransport(
 
     private fun isTargetDevice(device: UsbDevice): Boolean =
         device.vendorId == BlackPearlProtocol.VID && device.productId == BlackPearlProtocol.PID
+
+    @Suppress("DEPRECATION")
+    private fun Intent.usbDeviceExtra(): UsbDevice? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
+        } else {
+            getParcelableExtra(UsbManager.EXTRA_DEVICE)
+        }
 
     private data class HidCandidate(
         val usbInterface: UsbInterface,

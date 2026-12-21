@@ -48,7 +48,7 @@ Inspired by and protocol-compatible with [pyBlackPearl](https://github.com/chees
 
 ## Requirements
 
-- **Android**: Android 13 (API 33) or higher with USB Host (OTG) support.
+- **Android**: Android 8.0 (API 26) or higher with USB Host (OTG) support.
 - **Hardware**: TRN Black Pearl USB-C DAC/AMP (`VID 0x3302`, `PID 0x43E8`).
 - **Build Toolchain**: Android Studio with Android Gradle Plugin `9.5.3`, Kotlin `2.2.10`, Java `11`, `compileSdk 37`.
 
