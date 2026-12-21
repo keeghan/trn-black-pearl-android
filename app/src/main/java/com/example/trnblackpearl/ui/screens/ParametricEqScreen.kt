@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -122,12 +123,15 @@ fun ParametricEqScreen(
         )
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val isWide = maxWidth >= 600.dp
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
         // Row 1: Title, View Toggle, Flat EQ
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -231,9 +235,15 @@ fun ParametricEqScreen(
                 onBandDragged = onBandDragged,
                 onBandQChanged = onBandQChanged,
                 onToggleLegend = onToggleLegend,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
+                modifier = if (isWide) {
+                    Modifier
+                        .fillMaxWidth()
+                        .height(400.dp)
+                } else {
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                }
             )
 
             // Quick band selector chips (1..10)
@@ -296,20 +306,21 @@ fun ParametricEqScreen(
                 onToggleLegend = onToggleLegend,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(190.dp)
+                    .height(if (isWide) 228.dp else 190.dp)
             )
 
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(if (isWide) 4.dp else 6.dp)
             ) {
                 itemsIndexed(preset.filters) { idx, band ->
                     BandListRowCard(
                         bandIndex = idx,
                         band = band,
                         isSelected = idx == uiState.activeBandIndex,
+                        isWide = isWide,
                         enabled = enabled,
                         onSelect = { onSelectBand(idx) },
                         onEnabledChanged = { onBandEnabledChanged(idx, it) },
@@ -320,6 +331,7 @@ fun ParametricEqScreen(
                     )
                 }
             }
+        }
         }
     }
 }
@@ -708,6 +720,7 @@ private fun BandListRowCard(
     bandIndex: Int,
     band: EqBand,
     isSelected: Boolean,
+    isWide: Boolean,
     enabled: Boolean,
     onSelect: () -> Unit,
     onEnabledChanged: (Boolean) -> Unit,
@@ -738,16 +751,14 @@ private fun BandListRowCard(
             }
         )
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
+        if (isWide) {
+            // Single compact horizontal row on tablets / wide screens
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     text = "${bandIndex + 1}",
@@ -759,12 +770,12 @@ private fun BandListRowCard(
                     checked = band.enabled,
                     onCheckedChange = onEnabledChanged,
                     enabled = enabled,
-                    modifier = Modifier.size(32.dp)
+                    modifier = Modifier.size(30.dp)
                 )
                 ExposedDropdownMenuBox(
                     expanded = typeExpanded && enabled,
                     onExpandedChange = { if (enabled) typeExpanded = !typeExpanded },
-                    modifier = Modifier.width(82.dp)
+                    modifier = Modifier.width(84.dp)
                 ) {
                     OutlinedTextField(
                         value = band.type.label,
@@ -806,9 +817,24 @@ private fun BandListRowCard(
                     singleLine = true,
                     suffix = { Text("Hz", style = MaterialTheme.typography.labelSmall) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.width(104.dp),
                     textStyle = MaterialTheme.typography.bodySmall,
                     shape = RoundedCornerShape(6.dp)
+                )
+                Slider(
+                    value = band.gain.toFloat(),
+                    onValueChange = { v ->
+                        onGainChanged(((v * 10f).roundToInt()) / 10.0)
+                    },
+                    valueRange = BiquadMath.MIN_GAIN_DB.toFloat()..BiquadMath.MAX_GAIN_DB.toFloat(),
+                    enabled = enabled,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = String.format(Locale.US, "%+.1f dB", band.gain),
+                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.width(56.dp)
                 )
                 OutlinedTextField(
                     value = qText,
@@ -822,32 +848,123 @@ private fun BandListRowCard(
                     singleLine = true,
                     prefix = { Text("Q:", style = MaterialTheme.typography.labelSmall) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    modifier = Modifier.width(74.dp),
+                    modifier = Modifier.width(78.dp),
                     textStyle = MaterialTheme.typography.bodySmall,
                     shape = RoundedCornerShape(6.dp)
                 )
             }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Slider(
-                    value = band.gain.toFloat(),
-                    onValueChange = { v ->
-                        onGainChanged(((v * 10f).roundToInt()) / 10.0)
-                    },
-                    valueRange = BiquadMath.MIN_GAIN_DB.toFloat()..BiquadMath.MAX_GAIN_DB.toFloat(),
-                    enabled = enabled,
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = String.format(Locale.US, "%+.1f dB", band.gain),
-                    style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.width(56.dp)
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "${bandIndex + 1}",
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                        color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.width(22.dp)
+                    )
+                    Checkbox(
+                        checked = band.enabled,
+                        onCheckedChange = onEnabledChanged,
+                        enabled = enabled,
+                        modifier = Modifier.size(32.dp)
+                    )
+                    ExposedDropdownMenuBox(
+                        expanded = typeExpanded && enabled,
+                        onExpandedChange = { if (enabled) typeExpanded = !typeExpanded },
+                        modifier = Modifier.width(82.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = band.type.label,
+                            onValueChange = {},
+                            readOnly = true,
+                            enabled = enabled,
+                            singleLine = true,
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = typeExpanded && enabled) },
+                            modifier = Modifier
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled = enabled)
+                                .fillMaxWidth(),
+                            textStyle = MaterialTheme.typography.bodySmall,
+                            shape = RoundedCornerShape(6.dp)
+                        )
+                        ExposedDropdownMenu(
+                            expanded = typeExpanded && enabled,
+                            onDismissRequest = { typeExpanded = false }
+                        ) {
+                            FilterType.entries.forEach { t ->
+                                DropdownMenuItem(
+                                    text = { Text(t.label) },
+                                    onClick = {
+                                        onTypeChanged(t)
+                                        typeExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                    OutlinedTextField(
+                        value = freqText,
+                        onValueChange = { txt ->
+                            freqText = txt
+                            txt.replace(',', '.').toDoubleOrNull()?.let {
+                                if (it in BiquadMath.MIN_FREQ..BiquadMath.MAX_FREQ) onFreqChanged(it)
+                            }
+                        },
+                        enabled = enabled,
+                        singleLine = true,
+                        suffix = { Text("Hz", style = MaterialTheme.typography.labelSmall) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f),
+                        textStyle = MaterialTheme.typography.bodySmall,
+                        shape = RoundedCornerShape(6.dp)
+                    )
+                    OutlinedTextField(
+                        value = qText,
+                        onValueChange = { txt ->
+                            qText = txt
+                            txt.replace(',', '.').toDoubleOrNull()?.let {
+                                if (it in BiquadMath.MIN_Q..BiquadMath.MAX_Q) onQChanged(it)
+                            }
+                        },
+                        enabled = enabled,
+                        singleLine = true,
+                        prefix = { Text("Q:", style = MaterialTheme.typography.labelSmall) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.width(74.dp),
+                        textStyle = MaterialTheme.typography.bodySmall,
+                        shape = RoundedCornerShape(6.dp)
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Slider(
+                        value = band.gain.toFloat(),
+                        onValueChange = { v ->
+                            onGainChanged(((v * 10f).roundToInt()) / 10.0)
+                        },
+                        valueRange = BiquadMath.MIN_GAIN_DB.toFloat()..BiquadMath.MAX_GAIN_DB.toFloat(),
+                        enabled = enabled,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = String.format(Locale.US, "%+.1f dB", band.gain),
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.width(56.dp)
+                    )
+                }
             }
         }
     }

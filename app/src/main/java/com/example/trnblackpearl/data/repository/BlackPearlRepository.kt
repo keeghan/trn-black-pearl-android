@@ -10,9 +10,11 @@ import com.example.trnblackpearl.domain.model.EqBand
 import com.example.trnblackpearl.domain.model.GainMode
 import com.example.trnblackpearl.domain.model.defaultEqBands
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -189,10 +191,17 @@ class BlackPearlRepository(
         predicate: (DeviceResponse) -> Boolean
     ): DeviceResponse? {
         repeat(attempts) {
-            if (!transport.sendPacket(packet)) return@repeat
-            val result = withTimeoutOrNull(syncTimeoutMs) {
-                _parsedResponses.first(predicate)
+            val waiter = scope.async(start = CoroutineStart.UNDISPATCHED) {
+                withTimeoutOrNull(syncTimeoutMs) {
+                    _parsedResponses.first(predicate)
+                }
             }
+            val sent = transport.sendPacket(packet)
+            if (!sent) {
+                waiter.cancel()
+                return@repeat
+            }
+            val result = waiter.await()
             if (result != null) return result
         }
         return null

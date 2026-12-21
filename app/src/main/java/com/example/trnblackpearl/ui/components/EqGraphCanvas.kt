@@ -161,8 +161,8 @@ fun EqGraphCard(
                         val hitRadiusSq = hitRadiusPx * hitRadiusPx
 
                         awaitEachGesture {
-                            if (!currentEnabled || !currentVis.eq) return@awaitEachGesture
                             val down = awaitFirstDown(requireUnconsumed = false)
+                            if (!currentEnabled || !currentVis.eq) return@awaitEachGesture
                             val leftInset = 40.dp.toPx()
                             val rightInset = 8.dp.toPx()
                             val plotW = (size.width.toFloat() - leftInset - rightInset).coerceAtLeast(1f)
